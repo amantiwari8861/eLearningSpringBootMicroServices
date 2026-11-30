@@ -3,6 +3,7 @@ package in.iamandroid.order.config;
 import in.iamandroid.order.security.ApiErrorResponseWriter;
 import in.iamandroid.order.security.IdentityHeaderAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
@@ -23,12 +24,17 @@ public class SecurityConfig {
     private final ApiErrorResponseWriter errorResponseWriter;
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http, @Value("${management.server.port:-1}") int managementPort
+    ) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
                 .addFilterBefore(identityHeaderFilter, UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers("/actuator/health").permitAll()
+                        .requestMatchers(request -> request.getLocalPort() == managementPort
+                                && HttpMethod.GET.matches(request.getMethod())
+                                && "/actuator/prometheus".equals(request.getRequestURI())).permitAll()
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/v1/orders/enrollments",
@@ -40,7 +46,7 @@ public class SecurityConfig {
                 .httpBasic(basic -> basic.disable())
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint((request, response, exception) -> {
-                            response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Basic realm=\"lms\"");
+                            response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer realm=\"lms\"");
                             errorResponseWriter.write(request, response, HttpStatus.UNAUTHORIZED,
                                     "UNAUTHENTICATED", "Authentication is required to access this resource.");
                         })

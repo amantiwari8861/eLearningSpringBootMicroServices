@@ -1,0 +1,728 @@
+{
+  "uid": "lms-learning-commerce",
+  "title": "LMS Courses & Enrollments",
+  "description": "Course catalog, authoring, enrollment, lesson progress, and account activity measured at service endpoints.",
+  "tags": [
+    "lms",
+    "courses",
+    "enrollments"
+  ],
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "links": [
+    {
+      "type": "link",
+      "title": "Service Overview",
+      "url": "/d/lms-service-overview",
+      "includeVars": false,
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "title": "Catalog list requests",
+      "description": "Successful responses from the course listing route. Counts requests, including repeats. Estimated over the selected time range.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lms-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "sum(increase(http_server_requests_seconds_count{job=\"lms-spring\",service=\"course-service\",method=\"GET\",uri=\"/api/v1/courses\",status=\"200\"}[$__range]))",
+          "legendFormat": "Catalog list requests",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0,
+          "noValue": "No samples"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Courses created",
+      "description": "HTTP 201 responses from course creation. Estimated over the selected time range.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lms-prometheus"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "sum(increase(http_server_requests_seconds_count{job=\"lms-spring\",service=\"course-service\",method=\"POST\",uri=\"/api/v1/courses\",status=\"201\"}[$__range]))",
+          "legendFormat": "Courses created",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0,
+          "noValue": "No samples"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Enrollments created",
+      "description": "HTTP 201 responses from the order service enrollment route. Estimated over the selected time range.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lms-prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "sum(increase(http_server_requests_seconds_count{job=\"lms-spring\",service=\"order-service\",method=\"POST\",uri=\"/api/v1/orders/enrollments\",status=\"201\"}[$__range]))",
+          "legendFormat": "Enrollments created",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0,
+          "noValue": "No samples"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Enrollment conflicts",
+      "description": "HTTP 409 responses from enrollment, including attempts to enroll again. Estimated over the selected time range.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lms-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "sum(increase(http_server_requests_seconds_count{job=\"lms-spring\",service=\"order-service\",method=\"POST\",uri=\"/api/v1/orders/enrollments\",status=\"409\"}[$__range]))",
+          "legendFormat": "Enrollment conflicts",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0,
+          "noValue": "No samples"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Lesson progress updates",
+      "description": "Accepted writes of lesson progress, including undo and repeated updates. Estimated over the selected time range.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lms-prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "sum(increase(http_server_requests_seconds_count{job=\"lms-spring\",service=\"order-service\",method=\"POST\",uri=\"/api/v1/orders/lessons/{lessonId}/progress\",status=\"200\"}[$__range]))",
+          "legendFormat": "Lesson progress updates",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0,
+          "noValue": "No samples"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "New registrations",
+      "description": "HTTP 201 responses from account registration. Estimated over the selected time range.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lms-prometheus"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "sum(increase(http_server_requests_seconds_count{job=\"lms-spring\",service=\"auth-service\",method=\"POST\",uri=\"/api/v1/auth/register\",status=\"201\"}[$__range]))",
+          "legendFormat": "New registrations",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0,
+          "noValue": "No samples"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Catalog traffic",
+      "description": "Successful catalog list and course detail requests per minute.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lms-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "60 * sum(rate(http_server_requests_seconds_count{job=\"lms-spring\",service=\"course-service\",method=\"GET\",uri=\"/api/v1/courses\",status=\"200\"}[$__rate_interval]))",
+          "legendFormat": "Course list",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "60 * sum(rate(http_server_requests_seconds_count{job=\"lms-spring\",service=\"course-service\",method=\"GET\",uri=\"/api/v1/courses/{slug}\",status=\"200\"}[$__rate_interval]))",
+          "legendFormat": "Course detail",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: req/min",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "Content created",
+      "description": "Successful catalog writes per minute by resource.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lms-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "60 * sum(rate(http_server_requests_seconds_count{job=\"lms-spring\",service=\"course-service\",method=\"POST\",uri=\"/api/v1/courses/categories\",status=\"201\"}[$__rate_interval]))",
+          "legendFormat": "Categories",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "60 * sum(rate(http_server_requests_seconds_count{job=\"lms-spring\",service=\"course-service\",method=\"POST\",uri=\"/api/v1/courses\",status=\"201\"}[$__rate_interval]))",
+          "legendFormat": "Courses",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "60 * sum(rate(http_server_requests_seconds_count{job=\"lms-spring\",service=\"course-service\",method=\"POST\",uri=\"/api/v1/courses/{courseId}/modules\",status=\"201\"}[$__rate_interval]))",
+          "legendFormat": "Modules",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "60 * sum(rate(http_server_requests_seconds_count{job=\"lms-spring\",service=\"course-service\",method=\"POST\",uri=\"/api/v1/courses/{courseId}/modules/{moduleId}/lessons\",status=\"201\"}[$__rate_interval]))",
+          "legendFormat": "Lessons",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: req/min",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "Learning activity",
+      "description": "Successful enrollment and progress requests per minute.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lms-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "60 * sum(rate(http_server_requests_seconds_count{job=\"lms-spring\",service=\"order-service\",method=\"POST\",uri=\"/api/v1/orders/enrollments\",status=\"201\"}[$__rate_interval]))",
+          "legendFormat": "New enrollments",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "60 * sum(rate(http_server_requests_seconds_count{job=\"lms-spring\",service=\"order-service\",method=\"POST\",uri=\"/api/v1/orders/lessons/{lessonId}/progress\",status=\"200\"}[$__rate_interval]))",
+          "legendFormat": "Lesson progress updates",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "60 * sum(rate(http_server_requests_seconds_count{job=\"lms-spring\",service=\"order-service\",method=\"GET\",uri=\"/api/v1/orders/courses/{courseId}/progress\",status=\"200\"}[$__rate_interval]))",
+          "legendFormat": "Course progress reads",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: req/min",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "Account activity",
+      "description": "Successful registration and sign-in requests per minute.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lms-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "60 * sum(rate(http_server_requests_seconds_count{job=\"lms-spring\",service=\"auth-service\",method=\"POST\",uri=\"/api/v1/auth/register\",status=\"201\"}[$__rate_interval]))",
+          "legendFormat": "Registrations",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "60 * sum(rate(http_server_requests_seconds_count{job=\"lms-spring\",service=\"auth-service\",method=\"POST\",uri=\"/api/v1/auth/login\",status=\"200\"}[$__rate_interval]))",
+          "legendFormat": "Sign-ins",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: req/min",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "Enrollment and progress errors",
+      "description": "Responses per minute from the order service. 4xx covers rejected requests and 5xx covers server or dependency failures.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lms-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "60 * sum(rate(http_server_requests_seconds_count{job=\"lms-spring\",service=\"order-service\",method=\"POST\",uri=\"/api/v1/orders/enrollments\",status=~\"4..\"}[$__rate_interval]))",
+          "legendFormat": "Enrollment 4xx",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "60 * sum(rate(http_server_requests_seconds_count{job=\"lms-spring\",service=\"order-service\",method=\"POST\",uri=\"/api/v1/orders/enrollments\",status=~\"5..\"}[$__rate_interval]))",
+          "legendFormat": "Enrollment 5xx",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "60 * sum(rate(http_server_requests_seconds_count{job=\"lms-spring\",service=\"order-service\",method=\"POST\",uri=\"/api/v1/orders/lessons/{lessonId}/progress\",status=~\"4..\"}[$__rate_interval]))",
+          "legendFormat": "Progress update 4xx",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "60 * sum(rate(http_server_requests_seconds_count{job=\"lms-spring\",service=\"order-service\",method=\"POST\",uri=\"/api/v1/orders/lessons/{lessonId}/progress\",status=~\"5..\"}[$__rate_interval]))",
+          "legendFormat": "Progress update 5xx",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: req/min",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "Workflow latency p95",
+      "description": "95th percentile response time for successful catalog, enrollment, and lesson progress requests.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "lms-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"lms-spring\",service=\"course-service\",method=\"GET\",uri=\"/api/v1/courses\",status=\"200\"}[$__rate_interval])))",
+          "legendFormat": "Course list",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"lms-spring\",service=\"course-service\",method=\"GET\",uri=\"/api/v1/courses/{slug}\",status=\"200\"}[$__rate_interval])))",
+          "legendFormat": "Course detail",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"lms-spring\",service=\"order-service\",method=\"POST\",uri=\"/api/v1/orders/enrollments\",status=\"201\"}[$__rate_interval])))",
+          "legendFormat": "Enrollments",
+          "instant": false,
+          "range": true
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "lms-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job=\"lms-spring\",service=\"order-service\",method=\"POST\",uri=\"/api/v1/orders/lessons/{lessonId}/progress\",status=\"200\"}[$__rate_interval])))",
+          "legendFormat": "Lesson progress updates",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    }
+  ]
+}

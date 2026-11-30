@@ -6,7 +6,7 @@
 -- Scope: auth_db, order_db and course_db are the databases that hold the JPA
 -- entity tables. order_db contains only enrollments; there is no Order entity,
 -- so no public.orders table exists in a JPA-created schema.
--- The other databases named in docs/lms-platform.sql (learning_db,
+-- The other databases named in aidlc-docs/construction/lms-platform.sql (learning_db,
 -- notification_db, ai_db, audit_db) are not provisioned here; add their blocks
 -- below after they are created.
 

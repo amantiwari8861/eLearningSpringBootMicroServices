@@ -22,7 +22,7 @@ public class Lesson extends BaseEntity {
     @Column(nullable = false, length = 200)
     private String title;
 
-    @Lob
+    @Column(columnDefinition = "text")
     private String content;
 
     @Column(length = 2048)

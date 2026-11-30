@@ -1,7 +1,9 @@
 package in.iamandroid.authservice.service;
 
+import in.iamandroid.authservice.config.JwtConfig;
 import in.iamandroid.authservice.constants.RoleName;
 import in.iamandroid.authservice.dto.LoginRequest;
+import in.iamandroid.authservice.dto.LoginResponse;
 import in.iamandroid.authservice.dto.RegisterRequest;
 import in.iamandroid.authservice.dto.UserResponse;
 import in.iamandroid.authservice.entities.GenericUser;
@@ -30,6 +32,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final UserMapper userMapper;
+    private final JwtTokenService jwtTokenService;
 
     public UserResponse register(RegisterRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
@@ -47,11 +50,12 @@ public class AuthService {
         return userMapper.toResponse(userRepository.save(user));
     }
 
-    public UserResponse login(LoginRequest request) {
+    public LoginResponse login(LoginRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(normalizedEmail, request.password()));
-        return getCurrentUser(normalizedEmail);
+        UserResponse user = getCurrentUser(normalizedEmail);
+        return new LoginResponse(jwtTokenService.issue(user), "Bearer", JwtConfig.TOKEN_TTL_SECONDS, user);
     }
 
     @Transactional(readOnly = true)

@@ -30,7 +30,8 @@ public class ProgressService {
             UUID lessonId,
             ProgressRequest request
     ) {
-        Enrollment enrollment = findEnrollment(traineeUserId, request.courseId());
+        Enrollment enrollment = enrollmentRepository.findForUpdateByTraineeUserIdAndCourseId(traineeUserId, request.courseId())
+                .orElseThrow(() -> new ResourceNotFoundException("Enrollment not found for this trainee and course"));
 
         LessonProgress progress = lessonProgressRepository
                 .findByEnrollmentIdAndLessonId(enrollment.getId(), lessonId)
@@ -46,10 +47,13 @@ public class ProgressService {
         progress = lessonProgressRepository.save(progress);
 
         ProgressResponse response = buildProgress(enrollment, lessonId, progress);
-        if (response.percentage() == 100 && enrollment.getStatus() != EnrollmentStatus.COMPLETED) {
+        boolean courseComplete = isCourseComplete(response.completedLessons(), response.totalLessons());
+        if (courseComplete && enrollment.getStatus() == EnrollmentStatus.ACTIVE) {
             enrollment.setStatus(EnrollmentStatus.COMPLETED);
             enrollment.setCompletedAt(Instant.now());
-            enrollmentRepository.save(enrollment);
+        } else if (!courseComplete && enrollment.getStatus() == EnrollmentStatus.COMPLETED) {
+            enrollment.setStatus(EnrollmentStatus.ACTIVE);
+            enrollment.setCompletedAt(null);
         }
 
         return response;
@@ -76,7 +80,7 @@ public class ProgressService {
         int percentage = totalLessons == 0 ? 0 : (int) Math.round(completedLessons * 100.0 / totalLessons);
 
         boolean completed = progress == null
-                ? totalLessons > 0 && percentage == 100
+                ? isCourseComplete(completedLessons, totalLessons)
                 : progress.isCompleted();
         Instant completedAt = progress == null ? null : progress.getCompletedAt();
 
@@ -89,5 +93,9 @@ public class ProgressService {
                 totalLessons,
                 percentage
         );
+    }
+
+    private boolean isCourseComplete(int completedLessons, int totalLessons) {
+        return totalLessons > 0 && completedLessons == totalLessons;
     }
 }

@@ -1,0 +1,360 @@
+[
+  {
+    "slug": "autocadtraining",
+    "modules": [
+      { "title": "AutoCAD workspace and drafting setup", "lessons": ["Navigating the ribbon and command line", "Units, coordinates and drawing precision", "Layers, linetypes and reusable templates"] },
+      { "title": "2D drafting and editing", "lessons": ["Lines, polylines, circles and arcs", "Trim, extend, offset and mirror", "Object snaps, tracking and grips"] },
+      { "title": "Annotations, blocks and layouts", "lessons": ["Text styles and dimensions", "Blocks, attributes and standard symbols", "Model space, paper space and plotting"] },
+      { "title": "3D modelling and project delivery", "lessons": ["3D workspace and solid primitives", "Extrude, revolve and boolean operations", "Drawing review, export and standards"] }
+    ]
+  },
+  {
+    "slug": "cyber-security-training-course-in-noida",
+    "modules": [
+      { "title": "Security foundations", "lessons": ["Confidentiality, integrity and availability", "Threat actors and the attack surface", "Risk registers and security awareness"] },
+      { "title": "Network and web security", "lessons": ["TCP/IP, DNS and packet flow", "HTTP, TLS and browser threats", "Firewalls, segmentation and intrusion detection"] },
+      { "title": "Identity and access control", "lessons": ["Authentication and multi-factor controls", "RBAC and least privilege", "Password storage, secrets and key handling"] },
+      { "title": "Secure development and operations", "lessons": ["OWASP Top 10 in application design", "Secure code review and security testing", "Logging, monitoring and incident response"] },
+      { "title": "AI-assisted security", "lessons": ["Threat modelling with generative AI", "Prompt injection and data leakage", "Guardrails, evaluation and human review"] }
+    ]
+  },
+  {
+    "slug": "javafullstackdeveloper",
+    "modules": [
+      { "title": "Core Java and problem solving", "lessons": ["Syntax, types and control flow", "Objects, collections and exceptions", "Logic building, streams and DSA basics"] },
+      { "title": "Web foundations", "lessons": ["HTTP requests, responses and status codes", "HTML forms and browser storage", "REST contracts and API documentation"] },
+      { "title": "Spring Boot backend", "lessons": ["Dependency injection and beans", "JPA, transactions and validation", "JWT security and role-based access"] },
+      { "title": "React frontend", "lessons": ["Components, props and composition", "Hooks, effects and form state", "Routing, fetching and error states"] },
+      { "title": "Databases and Gen AI integration", "lessons": ["MySQL and MongoDB data modelling", "Serving LLM features safely", "Deployment, logs and basic observability"] }
+    ]
+  },
+  {
+    "slug": "advance-digital-marketing-course",
+    "modules": [
+      { "title": "Marketing strategy and research", "lessons": ["Segmentation and customer personas", "Funnel stages and buyer journeys", "Competitor and keyword research"] },
+      { "title": "SEO and content", "lessons": ["On-page and technical SEO", "Content calendars and copywriting", "Local SEO and link building"] },
+      { "title": "Paid media and social", "lessons": ["Search advertising and bidding", "Social campaigns and creative testing", "Retargeting and budget control"] },
+      { "title": "Analytics and optimisation", "lessons": ["Analytics events and conversions", "Dashboards and attribution models", "A/B testing and performance reports"] }
+    ]
+  },
+  {
+    "slug": "powerbitraininginnoida",
+    "modules": [
+      { "title": "MIS reporting foundations", "lessons": ["MIS reporting workflows", "KPI selection and data grain", "Source-to-report documentation"] },
+      { "title": "Excel MIS reporting", "lessons": ["Cleaning data with formulas", "Pivot tables and lookup functions", "Reusable MIS report templates"] },
+      { "title": "Power BI data preparation", "lessons": ["Importing and profiling source data", "Power Query transformations", "Star schemas and relationships"] },
+      { "title": "Dashboards and delivery", "lessons": ["Writing core DAX measures", "Interactive visuals and drill-through", "Refresh schedules, access and governance"] }
+    ]
+  },
+  {
+    "slug": "dataanalyticsusingpython",
+    "modules": [
+      { "title": "Python for analysis", "lessons": ["Python setup and notebook workflow", "Data types, operators and control flow", "Functions and reusable analysis scripts"] },
+      { "title": "Pandas and data cleaning", "lessons": ["Series and DataFrames", "Filtering, grouping and joins", "Missing values, outliers and validation"] },
+      { "title": "SQL and data preparation", "lessons": ["Writing relational queries", "Aggregations, joins and CTEs", "Exporting analysis-ready datasets"] },
+      { "title": "Visualisation and statistics", "lessons": ["Matplotlib and Seaborn charts", "Descriptive statistics", "Correlation and hypothesis testing"] },
+      { "title": "Communicating insights", "lessons": ["Exploratory analysis workflow", "Dashboards and data storytelling", "Reproducible analytics capstone"] }
+    ]
+  },
+  {
+    "slug": "pythontraining",
+    "modules": [
+      { "title": "Python foundations", "lessons": ["Installing Python and choosing an editor", "Variables, data types and user input", "Operators and expressions"] },
+      { "title": "Control flow and functions", "lessons": ["Conditionals and loops", "Functions, scope and docstrings", "Recursion and problem-solving patterns"] },
+      { "title": "Data structures and files", "lessons": ["Lists, tuples, sets and dictionaries", "File handling and exceptions", "Comprehensions and modules"] },
+      { "title": "Object-oriented Python", "lessons": ["Classes, objects and constructors", "Inheritance and composition", "Packages and error handling"] },
+      { "title": "Practical Python projects", "lessons": ["CSV reporting workflow", "API client and JSON handling", "Testing and debugging a small application"] }
+    ]
+  },
+  {
+    "slug": "ui-ux-design-course",
+    "modules": [
+      { "title": "UX research and discovery", "lessons": ["Planning user interviews", "Personas and journey maps", "Problem framing and requirements"] },
+      { "title": "Information architecture and wireframes", "lessons": ["Sitemaps and navigation models", "Low-fidelity wireframes", "Content hierarchy and scanning"] },
+      { "title": "Visual design and prototyping", "lessons": ["Typography and colour systems", "Components, spacing and consistency", "Interactive prototypes in Figma"] },
+      { "title": "Usability testing and handoff", "lessons": ["Moderated usability tests", "Accessibility checks", "Design tokens and developer handoff"] }
+    ]
+  },
+  {
+    "slug": "business-analytics",
+    "modules": [
+      { "title": "Business problems and metrics", "lessons": ["Turning questions into analysis", "KPI trees and performance drivers", "Data availability, quality and bias"] },
+      { "title": "Excel and SQL analysis", "lessons": ["Advanced spreadsheet formulas", "Querying business data with SQL", "Combining multiple data sources"] },
+      { "title": "Statistical reasoning", "lessons": ["Sampling and distributions", "Confidence and significance", "Forecasting and scenario basics"] },
+      { "title": "Decision support and storytelling", "lessons": ["Scenario and sensitivity analysis", "Dashboards for stakeholders", "Recommendations and limitations"] }
+    ]
+  },
+  {
+    "slug": "data-science-professional-training",
+    "modules": [
+      { "title": "Python and analytical foundations", "lessons": ["Numerical Python and arrays", "DataFrames and data cleaning", "Reproducible notebooks"] },
+      { "title": "Statistics and experimentation", "lessons": ["Probability foundations", "Distributions and sampling", "Designing and reading A/B tests"] },
+      { "title": "Machine learning workflows", "lessons": ["Train-test splits and leakage", "Feature engineering", "Model evaluation and selection"] },
+      { "title": "Advanced modelling", "lessons": ["Ensemble methods", "Unsupervised learning", "Time-series forecasting basics"] },
+      { "title": "Delivery and ethics", "lessons": ["Packaging and serving a model", "Monitoring drift and performance", "Bias, privacy and model documentation"] }
+    ]
+  },
+  {
+    "slug": "dotnetraining",
+    "modules": [
+      { "title": "C# and .NET foundations", "lessons": ["C# syntax and data types", "Object-oriented C#", "Collections and LINQ"] },
+      { "title": "ASP.NET Core APIs", "lessons": ["Minimal and MVC API styles", "Dependency injection", "Configuration and middleware"] },
+      { "title": "Data access with Entity Framework", "lessons": ["DbContext and entity models", "Migrations and querying", "Transactions and performance"] },
+      { "title": "Advanced application patterns", "lessons": ["Authentication and JWT", "Background services", "Testing and deployment"] }
+    ]
+  },
+  {
+    "slug": "best-java-training-in-noida",
+    "modules": [
+      { "title": "Language depth and the JVM", "lessons": ["Type system and memory model", "Class loading and JVM internals", "Generics, enums and annotations"] },
+      { "title": "Data structures and algorithms", "lessons": ["Arrays, strings and recursion", "Trees, graphs and hashing", "Sorting, searching and complexity"] },
+      { "title": "Concurrency and collections", "lessons": ["Thread lifecycle and executors", "Locks, visibility and race conditions", "Concurrent collections"] },
+      { "title": "Advanced Java web stack", "lessons": ["Servlets, filters and JSP", "Hibernate mapping and caching", "Spring Boot REST and security"] },
+      { "title": "Architecture and capstone", "lessons": ["Design patterns in Java", "JDBC, DAO and transactions", "Swing ERP or backend API project"] }
+    ]
+  },
+  {
+    "slug": "sqttraining",
+    "modules": [
+      { "title": "Testing foundations", "lessons": ["SDLC and STLC", "Test levels and test types", "Defect lifecycle and severity"] },
+      { "title": "Test design and documentation", "lessons": ["Requirement analysis", "Boundary and equivalence techniques", "Test cases and traceability"] },
+      { "title": "API and database testing", "lessons": ["REST contracts with Postman", "Status codes and response schemas", "Validating data with SQL"] },
+      { "title": "Automation fundamentals", "lessons": ["Selenium locator strategies", "Waits and Page Object Model", "JUnit, TestNG and data-driven tests"] },
+      { "title": "Quality engineering", "lessons": ["Tests in CI pipelines", "Reporting and quality metrics", "Regression strategy and risk"] }
+    ]
+  },
+  {
+    "slug": "merntraining",
+    "modules": [
+      { "title": "JavaScript and Node foundations", "lessons": ["ES modules and asynchronous code", "npm, scripts and tooling", "Event loop, streams and errors"] },
+      { "title": "MongoDB and Express", "lessons": ["Documents and Mongoose schemas", "Routers, middleware and validation", "API error handling"] },
+      { "title": "React client", "lessons": ["Components, props and hooks", "Forms and routing", "Fetching and caching server data"] },
+      { "title": "Full-stack integration", "lessons": ["REST contracts and CORS", "JWT authentication with cookies", "Deployment and environment config"] },
+      { "title": "Gen AI features", "lessons": ["Prompt and model client setup", "Retrieval over application data", "Evaluation, safety and cost controls"] }
+    ]
+  },
+  {
+    "slug": "generative-ai",
+    "modules": [
+      { "title": "LLM foundations", "lessons": ["Model families and capabilities", "Tokens, context windows and embeddings", "Choosing a model for a task"] },
+      { "title": "Prompting and structured output", "lessons": ["Reusable prompt patterns", "Few-shot examples and constraints", "JSON schemas and output validation"] },
+      { "title": "Building AI applications", "lessons": ["Chat clients and conversation memory", "Tool calling and external functions", "RAG with vector stores"] },
+      { "title": "Evaluation and responsible use", "lessons": ["Testing hallucination and quality", "Safety, privacy and guardrails", "Cost, latency and production monitoring"] }
+    ]
+  },
+  {
+    "slug": "reactjstraining",
+    "modules": [
+      { "title": "JavaScript for React", "lessons": ["ES6+ essentials", "Modules and asynchronous JavaScript", "DOM basics and browser events"] },
+      { "title": "Components and JSX", "lessons": ["JSX syntax and rules", "Props and composition", "Conditional and list rendering"] },
+      { "title": "State and effects", "lessons": ["useState and event handling", "useEffect and cleanup", "Context and reducers"] },
+      { "title": "Data and routing", "lessons": ["Fetching, loading and cancellation", "Client-side routing", "Forms and validation"] },
+      { "title": "Quality and deployment", "lessons": ["Testing components", "Performance optimisation", "Production build and deployment"] }
+    ]
+  },
+  {
+    "slug": "advanced-java-programming",
+    "modules": [
+      { "title": "Web application foundations", "lessons": ["HTTP and servlet lifecycle", "Request and response objects", "Sessions, cookies and application scope"] },
+      { "title": "JSP and MVC", "lessons": ["JSP directives, scriptlets and lifecycle", "Expression Language and JSTL", "JavaBeans and MVC architecture"] },
+      { "title": "Filters, listeners and deployment", "lessons": ["Filter chains", "Listeners and application events", "web.xml versus annotations"] },
+      { "title": "CRUD web application", "lessons": ["Model, DAO and connection factory", "Building the CRUD screens", "Deployment and testing"] },
+      { "title": "AI-enhanced Java backend", "lessons": ["Chat models and prompts", "Tools, memory and streaming", "RAG and review insights"] }
+    ]
+  },
+  {
+    "slug": "spring-boot-microservices",
+    "modules": [
+      { "title": "Spring Boot essentials", "lessons": ["Starters and auto-configuration", "External config and profiles", "Actuator and packaging"] },
+      { "title": "MVC and REST", "lessons": ["DispatcherServlet and controllers", "DTOs and validation", "Error contracts and status codes"] },
+      { "title": "Data and transactions", "lessons": ["JDBC and Spring Data JPA", "Entities, repositories and mappings", "Transactions, isolation and locking"] },
+      { "title": "Microservices patterns", "lessons": ["Bounded contexts and service decomposition", "Discovery and gateway routing", "Resilience and configuration management"] },
+      { "title": "Security, testing and delivery", "lessons": ["JWT validation and RBAC", "Integration tests and test slices", "Containers and observability"] }
+    ]
+  },
+  {
+    "slug": "javascript-masterclass",
+    "modules": [
+      { "title": "Language fundamentals", "lessons": ["Variables, types and conversions", "Operators and control flow", "Functions, scope and closures"] },
+      { "title": "Objects, arrays and modern syntax", "lessons": ["Array methods and iteration", "Destructuring, spread and rest", "ES modules and classes"] },
+      { "title": "Asynchronous JavaScript", "lessons": ["Promises and chaining", "async and await", "Fetch, errors and cancellation"] },
+      { "title": "Browser APIs and projects", "lessons": ["DOM selection and events", "Forms and browser storage", "REST CRUD capstone"] }
+    ]
+  },
+  {
+    "slug": "nodejs-backend",
+    "modules": [
+      { "title": "Runtime foundations", "lessons": ["V8, libuv and the event loop", "CommonJS, ES modules and npm", "TypeScript with Node.js"] },
+      { "title": "Core APIs and asynchronous work", "lessons": ["File system and paths", "Buffers, streams and crypto", "Events and error handling"] },
+      { "title": "Express services", "lessons": ["Middleware and routing", "Controllers and service layers", "Validation and API contracts"] },
+      { "title": "Data and security", "lessons": ["MongoDB and Mongoose", "JWT authentication and RBAC", "Uploads and external integrations"] },
+      { "title": "Production readiness", "lessons": ["Testing and logging", "Configuration and secrets", "Deployment and performance"] }
+    ]
+  },
+  {
+    "slug": "angular-development",
+    "modules": [
+      { "title": "TypeScript and Angular basics", "lessons": ["Tooling and project structure", "Components and templates", "Binding, directives and pipes"] },
+      { "title": "Forms and state", "lessons": ["Template-driven forms", "Reactive forms and validators", "Services and dependency injection"] },
+      { "title": "RxJS and HTTP", "lessons": ["Observables and common operators", "HttpClient and interceptors", "Error handling and caching"] },
+      { "title": "Routing and delivery", "lessons": ["Router configuration and guards", "Lazy-loaded feature modules", "Build, tests and deployment"] }
+    ]
+  },
+  {
+    "slug": "sql-database",
+    "modules": [
+      { "title": "Relational foundations", "lessons": ["Tables, rows and keys", "Data types and constraints", "Normalisation to BCNF"] },
+      { "title": "DDL and DML", "lessons": ["CREATE, ALTER and DROP", "INSERT, UPDATE and DELETE", "Safe changes and transactions"] },
+      { "title": "SELECT and joins", "lessons": ["Projection, filtering and sorting", "Inner and outer joins", "Set operations and subqueries"] },
+      { "title": "Advanced querying", "lessons": ["CTEs and window functions", "Aggregation and grouping", "Indexes and query plans"] },
+      { "title": "Application database work", "lessons": ["ACID and locking", "Views, routines and backups", "Using SQL from applications"] }
+    ]
+  },
+  {
+    "slug": "machine-learning-python",
+    "modules": [
+      { "title": "Python and the numerical stack", "lessons": ["NumPy arrays and vectorised work", "Pandas feature preparation", "Plotting model inputs and outputs"] },
+      { "title": "Supervised learning", "lessons": ["Linear and logistic regression", "Decision trees and random forests", "Metrics and validation"] },
+      { "title": "Unsupervised learning", "lessons": ["Clustering methods", "Dimensionality reduction", "Model selection without labels"] },
+      { "title": "Production workflow", "lessons": ["Scikit-learn pipelines", "Cross-validation and tuning", "Exporting and monitoring models"] }
+    ]
+  },
+  {
+    "slug": "deep-learning",
+    "modules": [
+      { "title": "Neural network foundations", "lessons": ["Perceptrons and activation functions", "Forward and backward propagation", "Loss functions and optimisers"] },
+      { "title": "Training deep models", "lessons": ["Dataset preparation and augmentation", "Regularisation and dropout", "Learning rates and schedules"] },
+      { "title": "Modern architectures", "lessons": ["Convolutional networks for vision", "Recurrent networks for sequences", "Transformers and attention"] },
+      { "title": "Practical delivery", "lessons": ["TensorFlow or PyTorch basics", "Transfer learning", "Evaluation and deployment"] }
+    ]
+  },
+  {
+    "slug": "prompt-engineering",
+    "modules": [
+      { "title": "Prompt fundamentals", "lessons": ["Roles, instructions and constraints", "Context windows and token budget", "Iterating on a prompt"] },
+      { "title": "Advanced prompt patterns", "lessons": ["Few-shot examples", "Decomposition and reasoning steps", "Structured and validated outputs"] },
+      { "title": "Workflow patterns", "lessons": ["Retrieval-augmented prompts", "Tool use and function calling", "Multi-step agent prompts"] },
+      { "title": "Evaluation and safety", "lessons": ["Testing prompt quality", "Handling ambiguity and hallucination", "Privacy, guardrails and refusal behaviour"] }
+    ]
+  },
+  {
+    "slug": "ai-agent-development",
+    "modules": [
+      { "title": "Agent foundations", "lessons": ["What makes an application an agent", "Models, tools and memory", "Task decomposition and planning"] },
+      { "title": "Tool use and orchestration", "lessons": ["Function calling contracts", "Planning loops and control flow", "Error recovery and stopping rules"] },
+      { "title": "Retrieval and memory", "lessons": ["Vector search and source selection", "Conversation and task memory", "Source attribution and freshness"] },
+      { "title": "Building and evaluating agents", "lessons": ["Agent framework setup", "Safety guardrails", "Testing, cost and monitoring"] }
+    ]
+  },
+  {
+    "slug": "aws-cloud",
+    "modules": [
+      { "title": "Cloud foundations", "lessons": ["Shared responsibility model", "Regions and availability zones", "Pricing and cost awareness"] },
+      { "title": "Core AWS services", "lessons": ["IAM users, roles and policies", "S3 storage and object access", "EC2 and virtual networking"] },
+      { "title": "Application deployment", "lessons": ["Managed runtime options", "RDS and managed data", "Load balancing and scaling"] },
+      { "title": "Operations and security", "lessons": ["VPC design and security groups", "CloudWatch metrics and alarms", "Backup, recovery and cost controls"] }
+    ]
+  },
+  {
+    "slug": "devops-engineering",
+    "modules": [
+      { "title": "DevOps foundations", "lessons": ["Culture and delivery flow", "Version control workflows", "Build and test automation"] },
+      { "title": "CI/CD pipelines", "lessons": ["Pipeline stages and artefacts", "Quality gates", "Deployment strategies and rollbacks"] },
+      { "title": "Containers and orchestration", "lessons": ["Docker images and registries", "Compose for local environments", "Kubernetes deployments and services"] },
+      { "title": "Operations", "lessons": ["Infrastructure as code", "Monitoring and logging", "Incident response and reliability"] }
+    ]
+  },
+  {
+    "slug": "docker-kubernetes",
+    "modules": [
+      { "title": "Container foundations", "lessons": ["Images, layers and registries", "Writing a Dockerfile", "Building and tagging images"] },
+      { "title": "Running containers", "lessons": ["Container lifecycle commands", "Volumes and networking", "Environment and configuration"] },
+      { "title": "Multi-container applications", "lessons": ["Compose services", "Health checks and dependencies", "Inspecting logs and debugging"] },
+      { "title": "Kubernetes essentials", "lessons": ["Pods, replicas and deployments", "Services and ingress", "Scaling and rolling updates"] }
+    ]
+  },
+  {
+    "slug": "linux-administration",
+    "modules": [
+      { "title": "Shell foundations", "lessons": ["Navigation and file operations", "Text processing pipelines", "Permissions and ownership"] },
+      { "title": "Users and processes", "lessons": ["Users, groups and sudo", "Process inspection and control", "Systemd services and logs"] },
+      { "title": "Networking and storage", "lessons": ["Interfaces, routes and DNS", "Firewalls and open ports", "Disks, partitions and mounts"] },
+      { "title": "Automation and hardening", "lessons": ["Shell scripts", "Cron jobs", "Updates, backups and audit logs"] }
+    ]
+  },
+  {
+    "slug": "ethical-hacking",
+    "modules": [
+      { "title": "Security and legal foundations", "lessons": ["Scope, authorisation and rules", "Threat modelling", "Building an isolated lab"] },
+      { "title": "Reconnaissance and scanning", "lessons": ["Passive information gathering", "Port and service scanning", "Service enumeration"] },
+      { "title": "Web and network vulnerabilities", "lessons": ["HTTP design flaws", "Injection and cross-site scripting", "Misconfigurations and default credentials"] },
+      { "title": "Exploitation fundamentals", "lessons": ["Safe proof-of-concept use", "Credential attacks", "Persistence concepts and detection"] },
+      { "title": "Reporting and remediation", "lessons": ["Collecting and protecting evidence", "Risk ratings and executive summaries", "Remediation plans and retesting"] }
+    ]
+  },
+  {
+    "slug": "selenium-automation",
+    "modules": [
+      { "title": "Automation foundations", "lessons": ["Choosing what to automate", "Selenium tool stack and setup", "First browser test and assertions"] },
+      { "title": "Locators and interactions", "lessons": ["ID, CSS and XPath locators", "Forms, dropdowns and uploads", "Alerts, frames and browser windows"] },
+      { "title": "Waits and reliability", "lessons": ["Implicit and explicit waits", "Diagnosing flaky tests", "Screenshots, logs and failure evidence"] },
+      { "title": "Framework design", "lessons": ["Page Object Model", "TestNG and JUnit integration", "Data-driven tests"] },
+      { "title": "Execution and reporting", "lessons": ["Cross-browser and headless runs", "Grid, containers and parallel execution", "CI integration and reports"] }
+    ]
+  },
+  {
+    "slug": "api-testing-postman",
+    "modules": [
+      { "title": "API foundations", "lessons": ["REST resources and methods", "Status code semantics", "Request and response anatomy"] },
+      { "title": "Postman essentials", "lessons": ["Collections and requests", "Variables and environments", "Authorization options"] },
+      { "title": "Assertions and automation", "lessons": ["Writing test scripts", "Chaining requests with extracted values", "Data files and monitors"] },
+      { "title": "Contract and CI", "lessons": ["Schema validation", "Mocks and API documentation", "Running Newman in a pipeline"] }
+    ]
+  },
+  {
+    "slug": "playwright-automation",
+    "modules": [
+      { "title": "Playwright foundations", "lessons": ["Installation and browsers", "Project structure and configuration", "First test with the runner"] },
+      { "title": "Locators and assertions", "lessons": ["Locator strategies", "Strict mode", "Web-first expectations"] },
+      { "title": "Interactions and waits", "lessons": ["Forms, keyboard and mouse", "Dialogs, frames and popups", "Auto-waiting and timing control"] },
+      { "title": "API and data testing", "lessons": ["Request context and API tests", "Network interception and mocking", "API-backed test setup"] },
+      { "title": "Framework and CI", "lessons": ["Page objects and fixtures", "Projects, workers and devices", "Traces, reports and CI"] }
+    ]
+  },
+  {
+    "slug": "advanced-excel",
+    "modules": [
+      { "title": "Formulas and functions", "lessons": ["Logical and text formulas", "Lookup functions", "Dynamic arrays and spill behaviour"] },
+      { "title": "Data preparation", "lessons": ["Cleaning and validating data", "Power Query basics", "Combining tables safely"] },
+      { "title": "Pivot tables and analysis", "lessons": ["Creating pivot tables", "Calculated fields and measures", "Slicers and timelines"] },
+      { "title": "Dashboards and reporting", "lessons": ["Choosing the right chart", "Interactive dashboard layout", "Formatting and light automation"] }
+    ]
+  },
+  {
+    "slug": "tableau",
+    "modules": [
+      { "title": "Tableau foundations", "lessons": ["Connecting to data sources", "Dimensions and measures", "Worksheets and visual encoding"] },
+      { "title": "Visual analytics", "lessons": ["Charts and mark properties", "Maps and hierarchies", "Filters and parameters"] },
+      { "title": "Dashboards and stories", "lessons": ["Dashboard layout", "Actions and drill-through", "Data storytelling"] },
+      { "title": "Publishing and governance", "lessons": ["Extracts and scheduled refresh", "Permissions and certified data", "Performance and documentation"] }
+    ]
+  },
+  {
+    "slug": "graphic-designing",
+    "modules": [
+      { "title": "Design foundations", "lessons": ["Elements and principles of design", "Colour theory", "Typography and readability"] },
+      { "title": "Layout and composition", "lessons": ["Grids and alignment", "Hierarchy and spacing", "Selecting and preparing images"] },
+      { "title": "Branding and production", "lessons": ["Logos and visual identity", "Print and digital specifications", "Exporting final assets"] },
+      { "title": "Portfolio project", "lessons": ["Brief and concept development", "Iteration and feedback", "Presenting finished work"] }
+    ]
+  },
+  {
+    "slug": "python-automation",
+    "modules": [
+      { "title": "Automation foundations", "lessons": ["Choosing repetitive tasks", "Environment and script structure", "Command-line arguments"] },
+      { "title": "Files and reports", "lessons": ["Reading CSV and Excel files", "Generating summary reports", "Scheduling recurring jobs"] },
+      { "title": "Browser and API automation", "lessons": ["HTTP clients and JSON", "Selenium browser basics", "Playwright workflow basics"] },
+      { "title": "Reliability and packaging", "lessons": ["Logging and error handling", "Testing automation scripts", "Packaging and deployment"] }
+    ]
+  }
+]

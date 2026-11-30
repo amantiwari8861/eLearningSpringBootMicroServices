@@ -11,11 +11,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
-import org.springframework.web.reactive.function.client.ClientResponse;
-import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -28,24 +28,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AuthHeadersGatewayFilterTest {
 
     private static final String USER_ID = "197b7a63-5541-5052-88db-7a1eb783cd44";
+    private static final String USER_EMAIL = "dummy.validation+trainee@example.invalid";
 
     private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
 
     @Test
-    void validatesBasicCredentialsAndReplacesClientIdentityHeaders() {
-        String authResponse = """
-                {
-                  "id": "%s",
-                  "email": "dummy.validation+trainee@example.invalid",
-                  "roles": ["ROLE_TRAINEE"],
-                  "enabled": true
-                }
-                """.formatted(USER_ID);
-
-        AuthHeadersGatewayFilter filter = filterWithAuthResponse(HttpStatus.OK, authResponse);
+    void validatesTokenAndReplacesClientIdentityHeaders() {
+        AuthHeadersGatewayFilter filter = filter();
         MockServerWebExchange exchange = MockServerWebExchange.from(
                 MockServerHttpRequest.get("/api/v1/orders/enrollments/me")
-                        .header(HttpHeaders.AUTHORIZATION, "Basic dXNlcjpwYXNz")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(validToken()))
                         .header(AuthHeadersGatewayFilter.USER_ID_HEADER, "spoofed")
                         .build());
 
@@ -59,7 +51,7 @@ class AuthHeadersGatewayFilterTest {
 
         assertEquals(USER_ID,
                 forwarded.get().getRequest().getHeaders().getFirst(AuthHeadersGatewayFilter.USER_ID_HEADER));
-        assertEquals("dummy.validation+trainee@example.invalid",
+        assertEquals(USER_EMAIL,
                 forwarded.get().getRequest().getHeaders().getFirst(AuthHeadersGatewayFilter.USER_EMAIL_HEADER));
         assertEquals("ROLE_TRAINEE",
                 forwarded.get().getRequest().getHeaders().getFirst(AuthHeadersGatewayFilter.USER_ROLES_HEADER));
@@ -67,13 +59,12 @@ class AuthHeadersGatewayFilterTest {
     }
 
     @Test
-    void rejectsRequestsWithoutBasicCredentials() throws Exception {
-        AuthHeadersGatewayFilter filter = filterWithAuthResponse(HttpStatus.OK, "{}");
+    void rejectsRequestsWithoutToken() throws Exception {
         MockServerWebExchange exchange = MockServerWebExchange.from(
                 MockServerHttpRequest.get("/api/v1/orders/enrollments/me").build());
         AtomicBoolean chainCalled = new AtomicBoolean(false);
 
-        filter.filter(exchange, next -> {
+        filter().filter(exchange, next -> {
             chainCalled.set(true);
             return Mono.empty();
         }).block();
@@ -81,18 +72,18 @@ class AuthHeadersGatewayFilterTest {
         assertFalse(chainCalled.get());
         assertApiError(exchange, HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED",
                 "Authentication is required to access this resource.");
+        assertEquals("Bearer realm=\"lms\"", exchange.getResponse().getHeaders().getFirst(HttpHeaders.WWW_AUTHENTICATE));
     }
 
     @Test
-    void rejectsInvalidCredentials() throws Exception {
-        AuthHeadersGatewayFilter filter = filterWithAuthResponse(HttpStatus.UNAUTHORIZED, "{}");
+    void rejectsBasicCredentials() throws Exception {
         MockServerWebExchange exchange = MockServerWebExchange.from(
                 MockServerHttpRequest.get("/api/v1/orders/enrollments/me")
                         .header(HttpHeaders.AUTHORIZATION, "Basic dXNlcjp3cm9uZw==")
                         .build());
         AtomicBoolean chainCalled = new AtomicBoolean(false);
 
-        filter.filter(exchange, next -> {
+        filter().filter(exchange, next -> {
             chainCalled.set(true);
             return Mono.empty();
         }).block();
@@ -103,32 +94,46 @@ class AuthHeadersGatewayFilterTest {
     }
 
     @Test
-    void reportsAuthServiceOutageAsUnavailable() throws Exception {
-        AuthHeadersGatewayFilter filter = filterWithAuthResponse(HttpStatus.SERVICE_UNAVAILABLE, "{}");
-        MockServerWebExchange exchange = exchangeWithBasicCredentials("/api/v1/orders/enrollments/me");
+    void rejectsMalformedToken() throws Exception {
+        MockServerWebExchange exchange = exchangeWithBearer("not-a-jwt");
         AtomicBoolean chainCalled = new AtomicBoolean(false);
 
-        filter.filter(exchange, next -> {
+        filter().filter(exchange, next -> {
             chainCalled.set(true);
             return Mono.empty();
         }).block();
 
         assertFalse(chainCalled.get());
-        assertApiError(exchange, HttpStatus.SERVICE_UNAVAILABLE, "UPSTREAM_UNAVAILABLE",
-                "The authentication service is temporarily unavailable.");
+        assertApiError(exchange, HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS",
+                "The supplied credentials were rejected.");
     }
 
     @Test
-    void publicCourseGetDoesNotRequireCredentials() {
-        AuthHeadersGatewayFilter filter = filterWithAuthResponse(HttpStatus.OK, "{}");
+    void rejectsExpiredToken() throws Exception {
+        String expired = TestJwt.expiredToken(USER_ID, USER_EMAIL, List.of("ROLE_TRAINEE"));
+        MockServerWebExchange exchange = exchangeWithBearer(expired);
+        AtomicBoolean chainCalled = new AtomicBoolean(false);
+
+        filter().filter(exchange, next -> {
+            chainCalled.set(true);
+            return Mono.empty();
+        }).block();
+
+        assertFalse(chainCalled.get());
+        assertApiError(exchange, HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS",
+                "The supplied credentials were rejected.");
+    }
+
+    @Test
+    void publicCourseGetDoesNotRequireToken() {
         MockServerWebExchange exchange = MockServerWebExchange.from(
                 MockServerHttpRequest.get("/api/v1/courses")
-                        .header(HttpHeaders.AUTHORIZATION, "Basic dXNlcjpwYXNz")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(validToken()))
                         .header(AuthHeadersGatewayFilter.USER_ID_HEADER, "spoofed")
                         .build());
         AtomicReference<ServerWebExchange> forwarded = new AtomicReference<>();
 
-        filter.filter(exchange, next -> {
+        filter().filter(exchange, next -> {
             forwarded.set(next);
             return Mono.empty();
         }).block();
@@ -139,13 +144,12 @@ class AuthHeadersGatewayFilterTest {
     }
 
     @Test
-    void coursePostStillRequiresCredentials() throws Exception {
-        AuthHeadersGatewayFilter filter = filterWithAuthResponse(HttpStatus.OK, "{}");
+    void coursePostStillRequiresToken() throws Exception {
         MockServerWebExchange exchange = MockServerWebExchange.from(
                 MockServerHttpRequest.post("/api/v1/courses").body("{}"));
         AtomicBoolean chainCalled = new AtomicBoolean(false);
 
-        filter.filter(exchange, next -> {
+        filter().filter(exchange, next -> {
             chainCalled.set(true);
             return Mono.empty();
         }).block();
@@ -157,37 +161,35 @@ class AuthHeadersGatewayFilterTest {
 
     @Test
     void publicRegistrationDoesNotForwardClientIdentityHeaders() {
-        AuthHeadersGatewayFilter filter = filterWithAuthResponse(HttpStatus.OK, "{}");
         MockServerWebExchange exchange = MockServerWebExchange.from(
                 MockServerHttpRequest.post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .header(HttpHeaders.AUTHORIZATION, "Basic dXNlcjpwYXNz")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(validToken()))
                         .header(AuthHeadersGatewayFilter.USER_ID_HEADER, "spoofed")
                         .body("{}"));
         AtomicReference<ServerWebExchange> forwarded = new AtomicReference<>();
 
-        filter.filter(exchange, next -> {
+        filter().filter(exchange, next -> {
             forwarded.set(next);
             return Mono.empty();
         }).block();
 
         assertNull(forwarded.get().getRequest().getHeaders().getFirst(AuthHeadersGatewayFilter.USER_ID_HEADER));
         assertNull(forwarded.get().getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION));
-        assertTrue(forwarded.get().getRequest().getPath().value().equals("/api/v1/auth/register"));
+        assertEquals("/api/v1/auth/register", forwarded.get().getRequest().getPath().value());
     }
 
     @Test
     void publicLoginDoesNotForwardClientIdentityHeaders() {
-        AuthHeadersGatewayFilter filter = filterWithAuthResponse(HttpStatus.OK, "{}");
         MockServerWebExchange exchange = MockServerWebExchange.from(
                 MockServerHttpRequest.post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .header(HttpHeaders.AUTHORIZATION, "Basic dXNlcjpwYXNz")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(validToken()))
                         .header(AuthHeadersGatewayFilter.USER_ID_HEADER, "spoofed")
                         .body("{}"));
         AtomicReference<ServerWebExchange> forwarded = new AtomicReference<>();
 
-        filter.filter(exchange, next -> {
+        filter().filter(exchange, next -> {
             forwarded.set(next);
             return Mono.empty();
         }).block();
@@ -198,15 +200,29 @@ class AuthHeadersGatewayFilterTest {
     }
 
     @Test
+    void oauthBrowserPathsArePublicAndStripClientIdentityHeaders() {
+        for (String path : List.of("/oauth2/authorization/google", "/login/oauth2/code/github")) {
+            MockServerWebExchange exchange = MockServerWebExchange.from(
+                    MockServerHttpRequest.get(path)
+                            .header(AuthHeadersGatewayFilter.USER_ID_HEADER, "spoofed"));
+            AtomicReference<ServerWebExchange> forwarded = new AtomicReference<>();
+
+            filter().filter(exchange, next -> {
+                forwarded.set(next);
+                return Mono.empty();
+            }).block();
+
+            assertEquals(path, forwarded.get().getRequest().getPath().value());
+            assertNull(forwarded.get().getRequest().getHeaders().getFirst(AuthHeadersGatewayFilter.USER_ID_HEADER));
+        }
+    }
+
+    @Test
     void downstreamFailureIsNotReportedAsUnauthorized() {
-        AuthHeadersGatewayFilter filter = filterWithAuthResponse(HttpStatus.OK, identityBody(true));
-        MockServerWebExchange exchange = MockServerWebExchange.from(
-                MockServerHttpRequest.get("/api/v1/orders/enrollments/me")
-                        .header(HttpHeaders.AUTHORIZATION, "Basic dXNlcjpwYXNz")
-                        .build());
+        MockServerWebExchange exchange = exchangeWithBearer(validToken());
 
         IllegalStateException thrown = assertThrows(IllegalStateException.class,
-                () -> filter.filter(exchange, next -> Mono.error(new IllegalStateException("upstream failure")))
+                () -> filter().filter(exchange, next -> Mono.error(new IllegalStateException("upstream failure")))
                         .block());
 
         assertEquals("upstream failure", thrown.getMessage());
@@ -214,32 +230,31 @@ class AuthHeadersGatewayFilterTest {
     }
 
     @Test
-    void protectedAuthRouteKeepsBasicCredentialsAndStripsIdentityHeaders() {
-        AuthHeadersGatewayFilter filter = filterWithAuthResponse(HttpStatus.OK, identityBody(true));
+    void protectedAuthRouteKeepsBearerTokenAndStripsIdentityHeaders() {
+        String token = validToken();
         MockServerWebExchange exchange = MockServerWebExchange.from(
                 MockServerHttpRequest.get("/api/v1/auth/me")
-                        .header(HttpHeaders.AUTHORIZATION, "Basic dXNlcjpwYXNz")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(token))
                         .header(AuthHeadersGatewayFilter.USER_ID_HEADER, "spoofed")
                         .build());
         AtomicReference<ServerWebExchange> forwarded = new AtomicReference<>();
 
-        filter.filter(exchange, next -> {
+        filter().filter(exchange, next -> {
             forwarded.set(next);
             return Mono.empty();
         }).block();
 
-        assertEquals("Basic dXNlcjpwYXNz",
-                forwarded.get().getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION));
+        assertEquals(bearer(token), forwarded.get().getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION));
         assertNull(forwarded.get().getRequest().getHeaders().getFirst(AuthHeadersGatewayFilter.USER_ID_HEADER));
     }
 
     @Test
-    void identityWithoutIdOrEmailIsRejected() throws Exception {
-        AuthHeadersGatewayFilter filter = filterWithAuthResponse(HttpStatus.OK, "{\"enabled\":true}");
-        MockServerWebExchange exchange = exchangeWithBasicCredentials("/api/v1/orders/enrollments/me");
+    void identityWithoutUsableIdOrEmailIsRejected() throws Exception {
+        MockServerWebExchange exchange = exchangeWithBearer(
+                TestJwt.token("", "", List.of("ROLE_TRAINEE"), true, Instant.now().plusSeconds(3600)));
         AtomicBoolean chainCalled = new AtomicBoolean(false);
 
-        filter.filter(exchange, next -> {
+        filter().filter(exchange, next -> {
             chainCalled.set(true);
             return Mono.empty();
         }).block();
@@ -251,11 +266,11 @@ class AuthHeadersGatewayFilterTest {
 
     @Test
     void disabledIdentityIsRejected() throws Exception {
-        AuthHeadersGatewayFilter filter = filterWithAuthResponse(HttpStatus.OK, identityBody(false));
-        MockServerWebExchange exchange = exchangeWithBasicCredentials("/api/v1/orders/enrollments/me");
+        MockServerWebExchange exchange = exchangeWithBearer(
+                TestJwt.token(USER_ID, USER_EMAIL, List.of("ROLE_TRAINEE"), false, Instant.now().plusSeconds(3600)));
         AtomicBoolean chainCalled = new AtomicBoolean(false);
 
-        filter.filter(exchange, next -> {
+        filter().filter(exchange, next -> {
             chainCalled.set(true);
             return Mono.empty();
         }).block();
@@ -266,19 +281,19 @@ class AuthHeadersGatewayFilterTest {
     }
 
     @Test
-    void emptyAuthResponseIsRejected() throws Exception {
-        AuthHeadersGatewayFilter filter = filterWithAuthResponse(HttpStatus.OK, "");
-        MockServerWebExchange exchange = exchangeWithBasicCredentials("/api/v1/orders/enrollments/me");
-        AtomicBoolean chainCalled = new AtomicBoolean(false);
+    void rolesWithoutPrefixAreNormalized() {
+        String token = TestJwt.token(USER_ID, USER_EMAIL, List.of("ADMIN", "INSTRUCTOR"), true,
+                Instant.now().plusSeconds(3600));
+        MockServerWebExchange exchange = exchangeWithBearer(token);
+        AtomicReference<ServerWebExchange> forwarded = new AtomicReference<>();
 
-        filter.filter(exchange, next -> {
-            chainCalled.set(true);
+        filter().filter(exchange, next -> {
+            forwarded.set(next);
             return Mono.empty();
         }).block();
 
-        assertFalse(chainCalled.get());
-        assertApiError(exchange, HttpStatus.UNAUTHORIZED, "INVALID_IDENTITY",
-                "The authenticated identity could not be used.");
+        assertEquals("ROLE_ADMIN,ROLE_INSTRUCTOR",
+                forwarded.get().getRequest().getHeaders().getFirst(AuthHeadersGatewayFilter.USER_ROLES_HEADER));
     }
 
     private void assertApiError(
@@ -298,34 +313,23 @@ class AuthHeadersGatewayFilterTest {
         assertTrue(body.get("errors").isArray());
     }
 
-    private MockServerWebExchange exchangeWithBasicCredentials(String path) {
+    private AuthHeadersGatewayFilter filter() {
+        return new AuthHeadersGatewayFilter(TestJwt.decoder(), new GatewayErrorWriter(objectMapper));
+    }
+
+    private String validToken() {
+        return TestJwt.token(USER_ID, USER_EMAIL, List.of("ROLE_TRAINEE"), true,
+                Instant.now().plusSeconds(3600));
+    }
+
+    private String bearer(String token) {
+        return "Bearer " + token;
+    }
+
+    private MockServerWebExchange exchangeWithBearer(String token) {
         return MockServerWebExchange.from(
-                MockServerHttpRequest.get(path)
-                        .header(HttpHeaders.AUTHORIZATION, "Basic dXNlcjpwYXNz")
+                MockServerHttpRequest.get("/api/v1/orders/enrollments/me")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(token))
                         .build());
-    }
-
-    private String identityBody(boolean enabled) {
-        return """
-                {
-                  "id": "%s",
-                  "email": "dummy.validation+trainee@example.invalid",
-                  "roles": ["ROLE_TRAINEE"],
-                  "enabled": %s
-                }
-                """.formatted(USER_ID, enabled);
-    }
-
-    private AuthHeadersGatewayFilter filterWithAuthResponse(HttpStatus status, String body) {
-        ClientResponse response = ClientResponse.create(status)
-                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .body(body)
-                .build();
-
-        WebClient.Builder builder = WebClient.builder()
-                .exchangeFunction(request -> Mono.just(response));
-        GatewayErrorWriter errorWriter = new GatewayErrorWriter(objectMapper);
-
-        return new AuthHeadersGatewayFilter(builder, "http://localhost:8082", errorWriter);
     }
 }

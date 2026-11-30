@@ -9,6 +9,8 @@ import in.iamandroid.course.dto.CategoryRequest;
 import in.iamandroid.course.dto.CourseRequest;
 import in.iamandroid.course.dto.LessonRequest;
 import in.iamandroid.course.dto.ModuleRequest;
+import in.iamandroid.course.repository.CourseModuleRepository;
+import in.iamandroid.course.repository.LessonRepository;
 import in.iamandroid.course.security.IdentityHeaderAuthenticationFilter;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,9 +26,11 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.nullValue;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -46,12 +50,48 @@ class CourseApiIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private CourseModuleRepository courseModuleRepository;
+
+    @Autowired
+    private LessonRepository lessonRepository;
+
     @Test
     void publicCatalogueIsReadable() throws Exception {
         mockMvc.perform(get("/api/v1/courses"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(greaterThanOrEqualTo(50)))
                 .andExpect(jsonPath("$[?(@.slug=='autocadtraining')].type").value(hasItem("COURSE")));
+    }
+
+    @Test
+    void unmappedCourseRouteReturnsNotFound() throws Exception {
+        mockMvc.perform(get("/api/v1/courses/no/such/path"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"))
+                .andExpect(jsonPath("$.path").value("/api/v1/courses/no/such/path"));
+    }
+
+    @Test
+    void startupSeedCreatesCurriculumForCatalogue() {
+        assertTrue(courseModuleRepository.count() >= 168,
+                "startup seed should create at least 168 modules");
+        assertTrue(lessonRepository.count() >= 504,
+                "startup seed should create at least 504 lessons");
+    }
+
+    @Test
+    void seededCurriculumIsAvailableThroughCourseDetail() throws Exception {
+        mockMvc.perform(get("/api/v1/courses/autocadtraining"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.modules.length()").value(4))
+                .andExpect(jsonPath("$.modules[0].title").value("AutoCAD workspace and drafting setup"))
+                .andExpect(jsonPath("$.modules[0].lessons.length()").value(3))
+                .andExpect(jsonPath("$.modules[0].lessons[0].title").value("Navigating the ribbon and command line"))
+                .andExpect(jsonPath("$.modules[0].lessons[0].freePreview").value(true))
+                .andExpect(jsonPath("$.modules[0].lessons[0].content")
+                        .value(containsString("Watch the guided walkthrough")));
     }
 
     @Test
@@ -63,7 +103,7 @@ class CourseApiIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isUnauthorized())
-                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Basic realm=\"lms\""))
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer realm=\"lms\""))
                 .andExpect(jsonPath("$.status").value(401))
                 .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
                 .andExpect(jsonPath("$.message").value("Authentication is required to access this resource."))
@@ -84,6 +124,19 @@ class CourseApiIntegrationTest {
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"))
                 .andExpect(jsonPath("$.message").value("You do not have permission to perform this action."))
                 .andExpect(jsonPath("$.path").value("/api/v1/courses/categories"));
+    }
+
+    @Test
+    void adminCanCreateCourseCategory() throws Exception {
+        String suffix = UUID.randomUUID().toString();
+
+        mockMvc.perform(post("/api/v1/courses/categories")
+                        .header(IdentityHeaderAuthenticationFilter.USER_ID_HEADER, INSTRUCTOR_ID)
+                        .header(IdentityHeaderAuthenticationFilter.USER_ROLES_HEADER, "ROLE_ADMIN")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(categoryRequest(suffix))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.slug").value("course-test-" + suffix));
     }
 
     @Test

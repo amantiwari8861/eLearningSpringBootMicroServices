@@ -19,6 +19,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.Instant;
 import java.util.Comparator;
@@ -117,6 +118,12 @@ public class GlobalExceptionHandler {
                 "Invalid email or password.", List.of());
     }
 
+    @ExceptionHandler(InvalidOAuthCodeException.class)
+    public ResponseEntity<ApiError> handleInvalidOAuthCode(HttpServletRequest request) {
+        return error(request, HttpStatus.BAD_REQUEST, "INVALID_OAUTH_CODE",
+                "The sign-in code is invalid or expired.", List.of());
+    }
+
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ApiError> handleNotFound(
             ResourceNotFoundException exception,
@@ -124,6 +131,12 @@ public class GlobalExceptionHandler {
     ) {
         return error(request, HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND",
                 text(exception.getMessage(), "The requested resource was not found."), List.of());
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiError> handleNoResourceFound(HttpServletRequest request) {
+        return error(request, HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND",
+                "The requested resource was not found.", List.of());
     }
 
     @ExceptionHandler(Exception.class)

@@ -26,8 +26,8 @@ Every implemented service and the gateway writes this body for handled errors:
 - `timestamp`, `status`, `code`, `message`, `path` and `errors` are always present.
 - `message` is mandatory and falls back to a safe sentence. Field validation also joins the field messages into `message` so the existing BFF can keep forwarding a useful human-readable value.
 - `errors` contains `{field, message}` pairs for bean/constraint validation and is empty otherwise.
-- Codes are stable strings; the current status/code matrix is recorded in [architecture.md](../architecture.md#uniform-error-contract).
-- Servlet `401`/`403` responses keep the `WWW-Authenticate: Basic realm="lms"` challenge and add the same JSON body. Gateway identity failures use distinct `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `INVALID_IDENTITY` and `UPSTREAM_UNAVAILABLE` codes.
+- Codes are stable strings; the current status/code matrix is recorded in [architecture.md](../construction/architecture.md#uniform-error-contract).
+- Servlet `401`/`403` responses keep a `WWW-Authenticate` challenge and add the same JSON body. After ADR 0004 the challenge uses `Bearer realm="lms"`; gateway identity failures use distinct `UNAUTHENTICATED`, `INVALID_CREDENTIALS` and `INVALID_IDENTITY` codes.
 - Unexpected exceptions are logged server-side; clients receive only the generic `INTERNAL_ERROR` or gateway `UPSTREAM_ERROR` sentence.
 - The record is duplicated in each service package instead of introducing a shared module. The frontend BFF keeps its `{code, message}` response shape.
 

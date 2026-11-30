@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "9c4b7e21-3a58-4d6f-8b02-1e7c5a9d3f64",
     "name": "LMS Local API",
-    "description": "Requests for the implemented small LMS. Run through the gateway on {{gatewayBaseUrl}}. Start Eureka, auth-service, course-service, order-service and api-gateway first. Import the companion environment, then set basicPassword (shared by the seeded admin, instructor and trainee accounts) and newUserPassword locally; no passwords are stored in these files. Course reads and auth register/login are public. Course writes use instructor credentials. Order requests use trainee credentials. The AI and notification folders document services that currently have no application endpoints.",
+    "description": "Requests for the implemented small LMS. Run through the gateway on {{gatewayBaseUrl}}. Start Eureka, auth-service, course-service, order-service and api-gateway first. Import the companion environment, then set basicPassword (shared by the seeded admin, instructor and trainee accounts) and newUserPassword locally; no passwords are stored in these files. Run one of the Login requests first: its test script saves the returned JWT as accessToken, which protected requests send as Bearer. Course reads and auth register/login are public. Course writes need an instructor or administrator token. Order requests use a trainee token. The AI and notification folders document services that currently have no application endpoints.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -59,7 +59,7 @@
     },
     {
       "name": "Auth Service",
-      "description": "Identity API. Public registration and login do not send Basic credentials; /me does.",
+      "description": "Identity API. Registration and login are public; /me requires the Bearer token saved by a Login request.",
       "item": [
         {
           "name": "Users",
@@ -104,8 +104,20 @@
                   "host": ["{{gatewayBaseUrl}}"],
                   "path": ["api", "v1", "auth", "login"]
                 },
-                "description": "Checks credentials and returns the user payload. Invalid credentials return 401 INVALID_CREDENTIALS."
+                "description": "Checks credentials and returns a signed access token. Invalid credentials return 401 INVALID_CREDENTIALS. The test script saves the token as accessToken for the Bearer requests."
               },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const token = pm.response.json().accessToken;",
+                      "if (token) pm.environment.set('accessToken', token);"
+                    ]
+                  }
+                }
+              ],
               "response": []
             },
             {
@@ -126,8 +138,20 @@
                   "host": ["{{gatewayBaseUrl}}"],
                   "path": ["api", "v1", "auth", "login"]
                 },
-                "description": "Use after Register Trainee."
+                "description": "Use after Register Trainee. Saves the returned access token as accessToken."
               },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const token = pm.response.json().accessToken;",
+                      "if (token) pm.environment.set('accessToken', token);"
+                    ]
+                  }
+                }
+              ],
               "response": []
             },
             {
@@ -135,19 +159,13 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "auth": {
-                  "type": "basic",
-                  "basic": [
-                    { "key": "username", "value": "{{traineeEmail}}", "type": "string" },
-                    { "key": "password", "value": "{{basicPassword}}", "type": "string" }
-                  ]
-                },
+                "auth": { "type": "bearer", "bearer": [ { "key": "token", "value": "{{accessToken}}", "type": "string" } ] },
                 "url": {
                   "raw": "{{gatewayBaseUrl}}/api/v1/auth/me",
                   "host": ["{{gatewayBaseUrl}}"],
                   "path": ["api", "v1", "auth", "me"]
                 },
-                "description": "Requires HTTP Basic. The gateway calls this endpoint to validate credentials before forwarding identity headers."
+                "description": "Requires a Bearer access token. The gateway verifies the token and exposes the identity to downstream services through identity headers."
               },
               "response": []
             }
@@ -183,13 +201,7 @@
                 "header": [
                   { "key": "Content-Type", "value": "application/json" }
                 ],
-                "auth": {
-                  "type": "basic",
-                  "basic": [
-                    { "key": "username", "value": "{{instructorEmail}}", "type": "string" },
-                    { "key": "password", "value": "{{basicPassword}}", "type": "string" }
-                  ]
-                },
+                "auth": { "type": "bearer", "bearer": [ { "key": "token", "value": "{{accessToken}}", "type": "string" } ] },
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"name\": \"Postman Category\",\n  \"slug\": \"postman-category-{{$timestamp}}\",\n  \"description\": \"Created from the Postman collection\",\n  \"imageUrl\": null,\n  \"active\": true\n}",
@@ -276,13 +288,7 @@
                 "header": [
                   { "key": "Content-Type", "value": "application/json" }
                 ],
-                "auth": {
-                  "type": "basic",
-                  "basic": [
-                    { "key": "username", "value": "{{instructorEmail}}", "type": "string" },
-                    { "key": "password", "value": "{{basicPassword}}", "type": "string" }
-                  ]
-                },
+                "auth": { "type": "bearer", "bearer": [ { "key": "token", "value": "{{accessToken}}", "type": "string" } ] },
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"categoryId\": \"{{categoryId}}\",\n  \"title\": \"Postman Course\",\n  \"slug\": \"postman-course-{{$timestamp}}\",\n  \"description\": \"Created from the Postman collection\",\n  \"thumbnailUrl\": null,\n  \"price\": 49.00,\n  \"level\": \"BEGINNER\",\n  \"status\": \"PUBLISHED\"\n}",
@@ -327,13 +333,7 @@
                 "header": [
                   { "key": "Content-Type", "value": "application/json" }
                 ],
-                "auth": {
-                  "type": "basic",
-                  "basic": [
-                    { "key": "username", "value": "{{instructorEmail}}", "type": "string" },
-                    { "key": "password", "value": "{{basicPassword}}", "type": "string" }
-                  ]
-                },
+                "auth": { "type": "bearer", "bearer": [ { "key": "token", "value": "{{accessToken}}", "type": "string" } ] },
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"title\": \"Postman Module\",\n  \"description\": \"Created from the Postman collection\",\n  \"position\": 2\n}",
@@ -376,13 +376,7 @@
                 "header": [
                   { "key": "Content-Type", "value": "application/json" }
                 ],
-                "auth": {
-                  "type": "basic",
-                  "basic": [
-                    { "key": "username", "value": "{{instructorEmail}}", "type": "string" },
-                    { "key": "password", "value": "{{basicPassword}}", "type": "string" }
-                  ]
-                },
+                "auth": { "type": "bearer", "bearer": [ { "key": "token", "value": "{{accessToken}}", "type": "string" } ] },
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"title\": \"Postman Lesson\",\n  \"content\": \"Created from the Postman collection\",\n  \"videoUrl\": null,\n  \"resourceUrl\": null,\n  \"durationInSeconds\": 300,\n  \"position\": 1,\n  \"freePreview\": true,\n  \"type\": \"VIDEO\"\n}",
@@ -431,13 +425,7 @@
                 "header": [
                   { "key": "Content-Type", "value": "application/json" }
                 ],
-                "auth": {
-                  "type": "basic",
-                  "basic": [
-                    { "key": "username", "value": "{{traineeEmail}}", "type": "string" },
-                    { "key": "password", "value": "{{basicPassword}}", "type": "string" }
-                  ]
-                },
+                "auth": { "type": "bearer", "bearer": [ { "key": "token", "value": "{{accessToken}}", "type": "string" } ] },
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"courseId\": \"{{courseId}}\"\n}",
@@ -473,13 +461,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "auth": {
-                  "type": "basic",
-                  "basic": [
-                    { "key": "username", "value": "{{traineeEmail}}", "type": "string" },
-                    { "key": "password", "value": "{{basicPassword}}", "type": "string" }
-                  ]
-                },
+                "auth": { "type": "bearer", "bearer": [ { "key": "token", "value": "{{accessToken}}", "type": "string" } ] },
                 "url": {
                   "raw": "{{gatewayBaseUrl}}/api/v1/orders/enrollments/me",
                   "host": ["{{gatewayBaseUrl}}"],
@@ -500,13 +482,7 @@
                 "header": [
                   { "key": "Content-Type", "value": "application/json" }
                 ],
-                "auth": {
-                  "type": "basic",
-                  "basic": [
-                    { "key": "username", "value": "{{traineeEmail}}", "type": "string" },
-                    { "key": "password", "value": "{{basicPassword}}", "type": "string" }
-                  ]
-                },
+                "auth": { "type": "bearer", "bearer": [ { "key": "token", "value": "{{accessToken}}", "type": "string" } ] },
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"courseId\": \"{{courseId}}\",\n  \"completed\": true\n}",
@@ -531,13 +507,7 @@
               "request": {
                 "method": "GET",
                 "header": [],
-                "auth": {
-                  "type": "basic",
-                  "basic": [
-                    { "key": "username", "value": "{{traineeEmail}}", "type": "string" },
-                    { "key": "password", "value": "{{basicPassword}}", "type": "string" }
-                  ]
-                },
+                "auth": { "type": "bearer", "bearer": [ { "key": "token", "value": "{{accessToken}}", "type": "string" } ] },
                 "url": {
                   "raw": "{{gatewayBaseUrl}}/api/v1/orders/courses/{{courseId}}/progress",
                   "host": ["{{gatewayBaseUrl}}"],

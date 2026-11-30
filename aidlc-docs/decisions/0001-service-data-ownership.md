@@ -4,7 +4,7 @@
 
 ## Context
 
-Auth, course, and order already have separate PostgreSQL database names and JPA configuration. Course also has a MongoDB configuration. AI declares PostgreSQL properties without the corresponding persistence dependencies. The code contains no domain entities, service-owned migrations, or documented MongoDB collections. A separate SQL design in the repository models seven PostgreSQL databases, including a learning domain without a corresponding Maven module. These facts establish the current starting point. [Database inventory](../database.md) · [SQL design](../lms-platform.sql)
+Auth, course, and order already have separate PostgreSQL database names and JPA configuration. Course also has a MongoDB configuration. AI declares PostgreSQL properties without the corresponding persistence dependencies. The code contains no domain entities, service-owned migrations, or documented MongoDB collections. A separate SQL design in the repository models seven PostgreSQL databases, including a learning domain without a corresponding Maven module. These facts establish the current starting point. [Database inventory](../construction/database.md) · [SQL design](../construction/lms-platform.sql)
 
 ## Proposal
 

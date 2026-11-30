@@ -1,22 +1,23 @@
 package in.iamandroid.apigateway.security;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.server.reactive.ServerHttpRequest;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.stereotype.Component;
-import org.springframework.web.reactive.function.client.WebClient;
-import org.springframework.web.reactive.function.client.WebClientRequestException;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
+import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Component
@@ -26,15 +27,14 @@ public class AuthHeadersGatewayFilter implements GlobalFilter, Ordered {
     public static final String USER_EMAIL_HEADER = "X-User-Email";
     public static final String USER_ROLES_HEADER = "X-User-Roles";
 
-    private final WebClient authWebClient;
+    private static final String BEARER_PREFIX = "Bearer ";
+    private static final String INVALID_CREDENTIALS_MESSAGE = "The supplied credentials were rejected.";
+
+    private final JwtDecoder jwtDecoder;
     private final GatewayErrorWriter errorWriter;
 
-    public AuthHeadersGatewayFilter(
-            WebClient.Builder webClientBuilder,
-            @Value("${lms.auth-service-url:http://localhost:8082}") String authServiceUrl,
-            GatewayErrorWriter errorWriter
-    ) {
-        this.authWebClient = webClientBuilder.baseUrl(authServiceUrl).build();
+    public AuthHeadersGatewayFilter(JwtDecoder jwtDecoder, GatewayErrorWriter errorWriter) {
+        this.jwtDecoder = jwtDecoder;
         this.errorWriter = errorWriter;
     }
 
@@ -49,10 +49,11 @@ public class AuthHeadersGatewayFilter implements GlobalFilter, Ordered {
         }
 
         String authorization = request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
-        if (authorization == null || !authorization.startsWith("Basic ")) {
+        if (authorization == null) {
             return unauthenticated(sanitizedExchange);
         }
 
+        // Auth routes validate the bearer token themselves; other services trust the headers below.
         ServerWebExchange downstreamExchange = path.startsWith("/api/v1/auth/")
                 ? sanitizedExchange
                 : withoutForwardedAuthorization(sanitizedExchange);
@@ -80,35 +81,43 @@ public class AuthHeadersGatewayFilter implements GlobalFilter, Ordered {
     }
 
     private Mono<AuthOutcome> authenticate(String authorization) {
-        return authWebClient.get()
-                .uri("/api/v1/auth/me")
-                .header(HttpHeaders.AUTHORIZATION, authorization)
-                .exchangeToMono(response -> {
-                    HttpStatusCode status = response.statusCode();
-                    if (status.is4xxClientError()) {
-                        return Mono.just(AuthOutcome.failure(HttpStatus.UNAUTHORIZED,
-                                "INVALID_CREDENTIALS", "The supplied credentials were rejected."));
-                    }
-                    if (!status.is2xxSuccessful()) {
-                        return Mono.just(AuthOutcome.failure(HttpStatus.SERVICE_UNAVAILABLE,
-                                "UPSTREAM_UNAVAILABLE", "The authentication service is temporarily unavailable."));
-                    }
+        if (!authorization.startsWith(BEARER_PREFIX)) {
+            return Mono.just(invalidCredentials());
+        }
+        String token = authorization.substring(BEARER_PREFIX.length()).trim();
+        if (token.isEmpty()) {
+            return Mono.just(invalidCredentials());
+        }
+        return Mono.fromCallable(() -> jwtDecoder.decode(token))
+                .map(jwt -> AuthOutcome.success(Optional.ofNullable(toIdentity(jwt))))
+                .onErrorResume(error -> Mono.just(invalidCredentials()));
+    }
 
-                    return response.bodyToMono(GatewayIdentity.class)
-                            .map(identity -> AuthOutcome.success(Optional.of(identity)))
-                            .defaultIfEmpty(AuthOutcome.success(Optional.empty()))
-                            .onErrorResume(error -> Mono.just(AuthOutcome.success(Optional.empty())));
-                })
-                .onErrorResume(WebClientRequestException.class, error ->
-                        Mono.just(AuthOutcome.failure(HttpStatus.SERVICE_UNAVAILABLE,
-                                "UPSTREAM_UNAVAILABLE", "The authentication service is temporarily unavailable.")))
-                .onErrorResume(error -> Mono.just(AuthOutcome.failure(HttpStatus.SERVICE_UNAVAILABLE,
-                        "UPSTREAM_UNAVAILABLE", "The authentication service is temporarily unavailable.")));
+    private GatewayIdentity toIdentity(Jwt jwt) {
+        String userId = jwt.getSubject();
+        String email = jwt.getClaimAsString("email");
+        List<String> roles = jwt.getClaimAsStringList("roles");
+        Boolean enabled = jwt.getClaim("enabled");
+        if (userId == null || email == null || email.isBlank()) {
+            return null;
+        }
+        try {
+            return new GatewayIdentity(
+                    UUID.fromString(userId),
+                    email,
+                    roles == null ? Set.of() : new HashSet<>(roles),
+                    Boolean.TRUE.equals(enabled));
+        } catch (IllegalArgumentException exception) {
+            return null;
+        }
     }
 
     private boolean isPublicPath(String path, HttpMethod method) {
         return path.equals("/api/v1/auth/register")
                 || path.equals("/api/v1/auth/login")
+                || path.equals("/api/v1/auth/oauth/exchange")
+                || path.startsWith("/oauth2/")
+                || path.startsWith("/login/oauth2/")
                 || path.startsWith("/actuator/")
                 || (method == HttpMethod.GET
                         && (path.equals("/api/v1/courses") || path.startsWith("/api/v1/courses/")));
@@ -158,15 +167,19 @@ public class AuthHeadersGatewayFilter implements GlobalFilter, Ordered {
     }
 
     private Mono<Void> unauthenticated(ServerWebExchange exchange) {
-        exchange.getResponse().getHeaders().set(HttpHeaders.WWW_AUTHENTICATE, "Basic realm=\"lms\"");
+        exchange.getResponse().getHeaders().set(HttpHeaders.WWW_AUTHENTICATE, "Bearer realm=\"lms\"");
         return errorWriter.write(exchange, HttpStatus.UNAUTHORIZED,
                 "UNAUTHENTICATED", "Authentication is required to access this resource.");
     }
 
     private Mono<Void> invalidIdentity(ServerWebExchange exchange) {
-        exchange.getResponse().getHeaders().set(HttpHeaders.WWW_AUTHENTICATE, "Basic realm=\"lms\"");
+        exchange.getResponse().getHeaders().set(HttpHeaders.WWW_AUTHENTICATE, "Bearer realm=\"lms\"");
         return errorWriter.write(exchange, HttpStatus.UNAUTHORIZED,
                 "INVALID_IDENTITY", "The authenticated identity could not be used.");
+    }
+
+    private static AuthOutcome invalidCredentials() {
+        return AuthOutcome.failure(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", INVALID_CREDENTIALS_MESSAGE);
     }
 
     private record AuthOutcome(

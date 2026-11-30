@@ -4,7 +4,7 @@
 
 ## Configuration in effect
 
-The gateway enables its WebFlux server, disables the discovery locator and declares four path predicates. Each maps a public prefix to a load-balanced Eureka service ID. The notification service participates in discovery without a gateway route. [Gateway properties](../../api-gateway/src/main/resources/application.properties) · [Route inventory](../architecture.md)
+The gateway enables its WebFlux server, disables the discovery locator and declares four path predicates. Each maps a public prefix to a load-balanced Eureka service ID. The notification service participates in discovery without a gateway route. [Gateway properties](../../api-gateway/src/main/resources/application.properties) · [Route inventory](../construction/architecture.md)
 
 ## Consequences
 

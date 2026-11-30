@@ -1,0 +1,8 @@
+\set ON_ERROR_STOP on
+\getenv app_password LMS_DB_PASSWORD
+
+CREATE ROLE lms_app LOGIN PASSWORD :'app_password'
+    NOSUPERUSER NOCREATEDB NOCREATEROLE;
+CREATE DATABASE auth_db OWNER lms_app;
+CREATE DATABASE course_db OWNER lms_app;
+CREATE DATABASE order_db OWNER lms_app;

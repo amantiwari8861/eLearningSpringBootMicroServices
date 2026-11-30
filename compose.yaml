@@ -1,0 +1,265 @@
+name: iamandroid-lms
+
+x-java: &java
+  init: true
+  restart: unless-stopped
+  stop_grace_period: 30s
+
+x-management: &management
+  SPRING_PROFILES_ACTIVE: prod
+  MANAGEMENT_SERVER_PORT: "9100"
+  MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,prometheus
+  SPRING_APPLICATION_JSON: >-
+    {"management":{"metrics":{"distribution":{
+      "percentiles-histogram":{"http.server.requests":true},
+      "minimum-expected-value":{"http.server.requests":"5ms"},
+      "maximum-expected-value":{"http.server.requests":"10s"}
+    }}}}
+
+x-discovery: &discovery
+  <<: *management
+  EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+
+x-database: &database
+  <<: *discovery
+  POSTGRES_USER: lms_app
+  POSTGRES_PASSWORD: ${LMS_DB_PASSWORD:?Set LMS_DB_PASSWORD in .env.docker}
+
+x-health: &health
+  interval: 5s
+  timeout: 4s
+  retries: 20
+  start_period: 40s
+
+services:
+  postgres:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.docker}
+      LMS_DB_PASSWORD: ${LMS_DB_PASSWORD:?Set LMS_DB_PASSWORD in .env.docker}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-databases.sql:ro
+    healthcheck:
+      <<: *health
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "postgres"]
+
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: lms_local
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?Set MONGO_PASSWORD in .env.docker}
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      <<: *health
+      test: ["CMD", "mongosh", "--host", "mongo", "--quiet", "--eval", "quit(db.adminCommand({ping: 1}).ok === 1 ? 0 : 1)"]
+
+  eureka-server:
+    <<: *java
+    build:
+      context: .
+      args:
+        MODULE: eureka-server
+    environment:
+      <<: *management
+      EUREKA_HOSTNAME: eureka-server
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:9100/actuator/health"]
+
+  auth-service:
+    <<: *java
+    build:
+      context: .
+      args:
+        MODULE: auth-service
+    environment:
+      <<: *database
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/auth_db"
+      OAUTH_REDIRECT_BASE_URL: &public-gateway-url "${LMS_PUBLIC_GATEWAY_URL:-http://localhost:${LMS_GATEWAY_PORT:-8080}}"
+      LMS_APP_ORIGIN: &frontend-origin "${LMS_APP_ORIGIN:-http://localhost:${LMS_FRONTEND_PORT:-5173}}"
+      JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET in .env.docker}"
+      GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:-missing}"
+      GOOGLE_CLIENT_SECRET: "${GOOGLE_CLIENT_SECRET:-missing}"
+      GITHUB_CLIENT_ID: "${GITHUB_CLIENT_ID:-missing}"
+      GITHUB_CLIENT_SECRET: "${GITHUB_CLIENT_SECRET:-missing}"
+      FACEBOOK_CLIENT_ID: "${FACEBOOK_CLIENT_ID:-missing}"
+      FACEBOOK_CLIENT_SECRET: "${FACEBOOK_CLIENT_SECRET:-missing}"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:9100/actuator/health"]
+
+  course-service:
+    <<: *java
+    build:
+      context: .
+      args:
+        MODULE: course-service
+    environment:
+      <<: *database
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/course_db"
+      MONGODB_URI: "mongodb://lms_local:${MONGO_PASSWORD:?Set MONGO_PASSWORD in .env.docker}@mongo:27017/course_db?authSource=admin"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8083/api/v1/courses/categories"]
+
+  order-service:
+    <<: *java
+    build:
+      context: .
+      args:
+        MODULE: order-service
+    environment:
+      <<: *database
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/order_db"
+      COURSE_SERVICE_URL: "http://course-service:8083"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      course-service:
+        condition: service_healthy
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:9100/actuator/health"]
+
+  notification-service:
+    <<: *java
+    build:
+      context: .
+      args:
+        MODULE: notification-service
+    environment:
+      <<: *discovery
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:9100/actuator/health"]
+
+  ai-service:
+    <<: *java
+    build:
+      context: .
+      args:
+        MODULE: ai-service
+    environment:
+      <<: *discovery
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:9100/actuator/health"]
+
+  api-gateway:
+    <<: *java
+    build:
+      context: .
+      args:
+        MODULE: api-gateway
+    environment:
+      <<: *discovery
+      JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET in .env.docker}"
+      LMS_CORS_ALLOWED_ORIGINS: *frontend-origin
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+      course-service:
+        condition: service_healthy
+      order-service:
+        condition: service_healthy
+      ai-service:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${LMS_GATEWAY_PORT:-8080}:8080"
+    healthcheck:
+      <<: *health
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/api/v1/courses/categories"]
+
+  frontend:
+    init: true
+    restart: unless-stopped
+    build:
+      context: "${LMS_FRONTEND_DIR:-../iamandroid_lms_frontend}"
+      args:
+        NEXT_PUBLIC_COURSE_CURRENCY: "${NEXT_PUBLIC_COURSE_CURRENCY:-}"
+    environment:
+      LMS_GATEWAY_URL: http://api-gateway:8080
+      LMS_PUBLIC_GATEWAY_URL: *public-gateway-url
+      LMS_APP_ORIGIN: *frontend-origin
+      LMS_SESSION_SECRET: ${LMS_SESSION_SECRET:?Set LMS_SESSION_SECRET in .env.docker}
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${LMS_FRONTEND_PORT:-5173}:5173"
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+
+  prometheus:
+    image: "${LMS_PROMETHEUS_IMAGE:-prom/prometheus:latest}"
+    pull_policy: "${LMS_MONITORING_PULL_POLICY:-missing}"
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=2GB
+    ports:
+      - "127.0.0.1:${LMS_PROMETHEUS_PORT:-9091}:9090"
+    volumes:
+      - ./docker/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    healthcheck:
+      <<: *health
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+
+  grafana:
+    image: "${LMS_GRAFANA_IMAGE:-grafana/grafana:latest}"
+    pull_policy: "${LMS_MONITORING_PULL_POLICY:-missing}"
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env.docker}"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${LMS_GRAFANA_PORT:-3001}:3000"
+    volumes:
+      - ./docker/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    healthcheck:
+      <<: *health
+      start_period: 3m
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+
+volumes:
+  postgres-data:
+  mongo-data:
+  prometheus-data:
+  grafana-data:

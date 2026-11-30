@@ -1,21 +1,30 @@
 package in.iamandroid.authservice;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import in.iamandroid.authservice.constants.RoleName;
 import in.iamandroid.authservice.dto.LoginRequest;
+import in.iamandroid.authservice.dto.LoginResponse;
+import in.iamandroid.authservice.dto.OAuthExchangeRequest;
 import in.iamandroid.authservice.dto.RegisterRequest;
+import in.iamandroid.authservice.dto.UserResponse;
+import in.iamandroid.authservice.security.OAuthCodeStore;
+import in.iamandroid.authservice.service.JwtTokenService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Set;
 import java.util.UUID;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -33,8 +42,32 @@ class AuthApiIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private OAuthCodeStore oauthCodeStore;
+
+    @Autowired
+    private JwtTokenService jwtTokenService;
+
+    @DynamicPropertySource
+    static void jwtProperties(DynamicPropertyRegistry registry) {
+        registry.add("JWT_SECRET", () -> AuthTestJwt.SECRET);
+    }
+
     @Test
-    void registerCreatesTraineeAccountAndBasicAuthenticationWorks() throws Exception {
+    void unmappedRouteReturnsNotFoundForAuthenticatedCaller() throws Exception {
+        UserResponse user = new UserResponse(UUID.randomUUID(), "unknown@example.invalid", "Unknown Trainee",
+                Set.of(RoleName.ROLE_TRAINEE), true);
+
+        mockMvc.perform(get("/api/v1/auth/no/such/path")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtTokenService.issue(user)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"))
+                .andExpect(jsonPath("$.path").value("/api/v1/auth/no/such/path"));
+    }
+
+    @Test
+    void registerLoginAndBearerAuthenticationWork() throws Exception {
         String email = "test-" + UUID.randomUUID() + "@example.invalid";
         String body = objectMapper.writeValueAsString(new RegisterRequest("Test Trainee", email, "password123"));
 
@@ -47,24 +80,8 @@ class AuthApiIntegrationTest {
                 .andExpect(jsonPath("$.roles[0]").value("ROLE_TRAINEE"))
                 .andExpect(jsonPath("$.enabled").value(true));
 
-        mockMvc.perform(get("/api/v1/auth/me").with(httpBasic(email, "password123")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.email").value(email))
-                .andExpect(jsonPath("$.name").value("Test Trainee"));
-    }
-
-    @Test
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    void basicAuthenticationWorksWithoutATestTransaction() throws Exception {
-        String email = "basic-" + UUID.randomUUID() + "@example.invalid";
-        String body = objectMapper.writeValueAsString(new RegisterRequest("Test Trainee", email, "password123"));
-
-        mockMvc.perform(post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
-                .andExpect(status().isCreated());
-
-        mockMvc.perform(get("/api/v1/auth/me").with(httpBasic(email, "password123")))
+        String token = tokenFor(email, "password123");
+        mockMvc.perform(get("/api/v1/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(email))
                 .andExpect(jsonPath("$.name").value("Test Trainee"))
@@ -72,7 +89,49 @@ class AuthApiIntegrationTest {
     }
 
     @Test
-    void loginChecksCredentialsWithoutRequiringBasicAuthentication() throws Exception {
+    void oauthExchangeConsumesAOneTimeCode() throws Exception {
+        UserResponse user = new UserResponse(UUID.randomUUID(), "oauth@example.invalid", "OAuth Trainee",
+                Set.of(RoleName.ROLE_TRAINEE), true);
+        LoginResponse login = new LoginResponse("test-token", "Bearer", 28800, user);
+        String body = objectMapper.writeValueAsString(
+                new OAuthExchangeRequest(oauthCodeStore.create(login)));
+
+        mockMvc.perform(post("/api/v1/auth/oauth/exchange")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").value("test-token"))
+                .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                .andExpect(jsonPath("$.user.email").value("oauth@example.invalid"));
+
+        mockMvc.perform(post("/api/v1/auth/oauth/exchange")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_OAUTH_CODE"));
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void bearerAuthenticationWorksWithoutATestTransaction() throws Exception {
+        String email = "bearer-" + UUID.randomUUID() + "@example.invalid";
+        String body = objectMapper.writeValueAsString(new RegisterRequest("Test Trainee", email, "password123"));
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated());
+
+        String token = tokenFor(email, "password123");
+        mockMvc.perform(get("/api/v1/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(email))
+                .andExpect(jsonPath("$.name").value("Test Trainee"))
+                .andExpect(jsonPath("$.roles[0]").value("ROLE_TRAINEE"));
+    }
+
+    @Test
+    void loginIssuesTokenAndChecksCredentials() throws Exception {
         String email = "login-" + UUID.randomUUID() + "@example.invalid";
         String password = "password123";
 
@@ -85,9 +144,12 @@ class AuthApiIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new LoginRequest(email, password))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.email").value(email))
-                .andExpect(jsonPath("$.name").value("Test Trainee"))
-                .andExpect(jsonPath("$.roles[0]").value("ROLE_TRAINEE"));
+                .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                .andExpect(jsonPath("$.expiresIn").value(8 * 60 * 60))
+                .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                .andExpect(jsonPath("$.user.email").value(email))
+                .andExpect(jsonPath("$.user.name").value("Test Trainee"))
+                .andExpect(jsonPath("$.user.roles[0]").value("ROLE_TRAINEE"));
 
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -152,13 +214,34 @@ class AuthApiIntegrationTest {
     }
 
     @Test
-    void missingBasicCredentialsReturnAnApiError() throws Exception {
+    void missingBearerTokenReturnsAnApiError() throws Exception {
         mockMvc.perform(get("/api/v1/auth/me"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Basic realm=\"lms\""))
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer realm=\"lms\""))
                 .andExpect(jsonPath("$.status").value(401))
                 .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
                 .andExpect(jsonPath("$.message").value("Authentication is required to access this resource."))
                 .andExpect(jsonPath("$.path").value("/api/v1/auth/me"));
+    }
+
+    @Test
+    void invalidBearerTokenReturnsAnApiError() throws Exception {
+        mockMvc.perform(get("/api/v1/auth/me")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer not-a-jwt"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"))
+                .andExpect(jsonPath("$.message").value("The supplied bearer token is invalid or expired."))
+                .andExpect(jsonPath("$.path").value("/api/v1/auth/me"));
+    }
+
+    private String tokenFor(String email, String password) throws Exception {
+        String response = mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest(email, password))))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        JsonNode body = objectMapper.readTree(response);
+        return body.get("accessToken").asText();
     }
 }
